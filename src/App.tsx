@@ -45,7 +45,7 @@ const RawFraction = ({ num, den, variable = "" }) => (
   </span>
 );
 
-const fmtEq = (m, b) => `${m === 1 ? '' : m === -1 ? '-' : m}x ${b >= 0 ? '+' : '-'} ${Math.abs(b)}`;
+const fmtEq = (m, b) => `${m === 1 ? 'x' : m === -1 ? '-x' : `${m}x`} ${b >= 0 ? '+' : '-'} ${Math.abs(b)}`;
 
 // --- MODULE 1: EQUATION TRANSFORMER ---
 const TransformGame = ({ onBack }) => {
@@ -285,9 +285,20 @@ const IntersectionGame = ({ onBack }) => {
   useEffect(() => { setIsSuccess(eq1_balanced && eq2_balanced); }, [guess, eq1_balanced, eq2_balanced]);
 
   const handleGraphClick = (e) => {
+    // Get the exact dimensions of the SVG element as it displays on the user's screen
     const rect = e.currentTarget.getBoundingClientRect();
-    const cartesianX = Math.round((e.clientX - rect.left - 200) / scale);
-    const cartesianY = Math.round(-(e.clientY - rect.top - 200) / scale);
+    
+    // Scale the mouse coordinates to the 400x400 SVG viewBox
+    const scaleX = 400 / rect.width;
+    const scaleY = 400 / rect.height;
+    const svgX = (e.clientX - rect.left) * scaleX;
+    const svgY = (e.clientY - rect.top) * scaleY;
+    
+    // Convert scaled coordinates to Cartesian grid coordinates
+    const cartesianX = Math.round((svgX - 200) / scale);
+    const cartesianY = Math.round(-(svgY - 200) / scale);
+    
+    // Keep it within bounds
     if(cartesianX >= -13 && cartesianX <= 13 && cartesianY >= -13 && cartesianY <= 13) {
       setGuess({ x: cartesianX, y: cartesianY });
     }
@@ -305,39 +316,49 @@ const IntersectionGame = ({ onBack }) => {
 
     return (
       <div className={`p-4 rounded-2xl border-2 transition-all duration-500 ${isBalanced ? 'bg-green-50 border-green-400 shadow-md' : 'bg-white border-slate-200'} w-full`}>
-        <div className="flex justify-between items-center mb-2 border-b border-slate-100 pb-2">
+        <div className="flex justify-between items-center mb-4 pb-2 border-b border-slate-100">
           <span className={`font-bold ${isBalanced ? 'text-green-700' : tColor}`}>{eqName}</span>
-          <span className="font-mono text-sm text-slate-500 bg-slate-100 px-2 py-1 rounded">y = {fmtEq(m, b)}</span>
+          <span className={`text-xs font-bold uppercase tracking-wider ${isBalanced ? 'text-green-500' : 'text-slate-400'}`}>
+            {isBalanced ? 'Balanced' : 'Unbalanced'}
+          </span>
         </div>
         
-        <div className="flex items-center justify-between font-mono text-sm mb-4">
-          <div className="text-center w-1/3">
-            <div className="text-slate-400 mb-1">LHS (y)</div>
-            <div className={`text-xl font-black ${isBalanced ? 'text-green-600' : 'text-purple-600'}`}>{guess.y}</div>
+        {/* Improved Substitution Display */}
+        <div className="flex flex-col items-center justify-center font-mono text-sm mb-6 w-full px-2">
+          {/* Equation Base Blueprint */}
+          <div className="flex w-full justify-between items-center text-slate-400 font-bold mb-3 pb-3 border-b border-slate-100">
+             <div className="w-1/3 text-center text-purple-400 text-lg">y</div>
+             <div className="w-1/3 text-center">=</div>
+             <div className="w-1/3 text-center text-blue-400 text-lg whitespace-nowrap">{fmtEq(m, b)}</div>
           </div>
-          <div className="w-1/3 flex flex-col items-center">
-            {isBalanced ? <CheckCircle2 className="text-green-500" /> : <div className="text-slate-300 font-bold">VS</div>}
-          </div>
-          <div className="text-center w-1/3">
-            <div className="text-slate-400 mb-1">RHS (mx + b)</div>
-            <div className="text-slate-600">
-              {m}(<span className="text-blue-600 font-bold">{guess.x}</span>) {b >= 0 ? '+' : '-'} {Math.abs(b)}
-            </div>
-            <div className={`text-xl font-black ${isBalanced ? 'text-green-600' : 'text-orange-600'} border-t border-slate-200 mt-1 pt-1`}>
-              {rhsVal}
-            </div>
+          
+          {/* Active Substitution Step */}
+          <div className="flex w-full justify-between items-center">
+             <div className={`w-1/3 text-center text-3xl font-black transition-colors ${isBalanced ? 'text-green-600' : 'text-purple-600'}`}>
+                {guess.y}
+             </div>
+             <div className="w-1/3 flex justify-center items-center">
+                {isBalanced ? <CheckCircle2 className="text-green-500 w-8 h-8" /> : <span className="text-slate-300 font-black text-2xl">?</span>}
+             </div>
+             <div className="w-1/3 text-center flex flex-col">
+                <span className="text-slate-600 mb-1">{m}(<span className="text-blue-600 font-bold text-lg">{guess.x}</span>) {b >= 0 ? '+ ' + b : '- ' + Math.abs(b)}</span>
+                <span className={`text-2xl font-black border-t border-slate-200 pt-1 transition-colors ${isBalanced ? 'text-green-600' : 'text-orange-600'}`}>{rhsVal}</span>
+             </div>
           </div>
         </div>
 
+        {/* Balance Beam Visual */}
         <div className="relative h-20 flex items-end justify-center mb-2">
           <div className="w-0 h-0 border-l-[15px] border-r-[15px] border-b-[20px] border-transparent border-b-slate-300 z-10"></div>
-          <div className="absolute top-8 w-3/4 h-2 bg-slate-700 rounded-full transition-transform duration-500" style={{ transform: `rotate(${rotation}deg)` }}>
+          <div className="absolute top-8 w-[80%] h-2 bg-slate-700 rounded-full transition-transform duration-500" style={{ transform: `rotate(${rotation}deg)` }}>
+            {/* Left Pan (y) */}
             <div className="absolute -left-4 -top-6 flex flex-col items-center">
-              <div className={`text-lg font-black rounded px-2 text-white shadow-sm ${isBalanced ? 'bg-green-500' : 'bg-purple-500'}`}>{guess.y}</div>
+              <div className={`text-lg font-black rounded px-2 text-white shadow-sm transition-colors ${isBalanced ? 'bg-green-500' : 'bg-purple-500'}`}>{guess.y}</div>
               <div className="w-1 h-6 bg-slate-400"></div>
             </div>
+            {/* Right Pan (mx+b) */}
             <div className="absolute -right-4 -top-6 flex flex-col items-center">
-              <div className={`text-lg font-black rounded px-2 text-white shadow-sm ${isBalanced ? 'bg-green-500' : 'bg-orange-500'}`}>{rhsVal}</div>
+              <div className={`text-lg font-black rounded px-2 text-white shadow-sm transition-colors ${isBalanced ? 'bg-green-500' : 'bg-orange-500'}`}>{rhsVal}</div>
               <div className="w-1 h-6 bg-slate-400"></div>
             </div>
           </div>
